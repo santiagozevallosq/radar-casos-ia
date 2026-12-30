@@ -1,0 +1,13 @@
+.git/
+.env*
+.venv/
+venv/
+__pycache__/
+*.pyc
+data/
+tests/
+.cache/
+coverage/
+*.map
+*.d.ts
+*.tsbuildinfo

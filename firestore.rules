@@ -1,0 +1,129 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   Collection users/{userId}/bookmarks/{bookmarkId} ->
+//     uid: string (required, immutable, == userId, <= 128),
+//     itemId: string (required, immutable, == bookmarkId, <= 64),
+//     title: string (required, 1..300),
+//     url: string (required, http/https, <= 2048),
+//     sourceName: string (required, <= 120),
+//     kind: string (required, in ['youtube', 'blog', 'news']),
+//     savedAt: string (required, <= 64)
+//   Collection items/{itemId} -> server-managed AI use cases catalog
+//   Collection sync_runs/{runId} -> server-managed sync metadata
+//
+// Access Matrix:
+//   users/{userId}/bookmarks/{bookmarkId}: get/list/create/update/delete strictly by owner (request.auth.uid == userId) with schema + immutability checks.
+//   items/{itemId} & sync_runs/{runId}: managed server-side by Cloud Run backend; direct client maintenance restricted to single verified admin email.
+//   All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'szevallos2014@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidUrl(url) {
+      return url is string && url.size() <= 2048 && (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isValidBookmark(data) {
+      return data.keys().hasAll(['uid', 'itemId', 'title', 'url', 'sourceName', 'kind', 'savedAt'])
+        && data.keys().hasOnly(['uid', 'itemId', 'title', 'url', 'sourceName', 'kind', 'savedAt'])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && data.itemId is string && data.itemId.size() > 0 && data.itemId.size() <= 64
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 300
+        && isValidUrl(data.url)
+        && data.sourceName is string && data.sourceName.size() <= 120
+        && data.kind is string && data.kind in ['youtube', 'blog', 'news']
+        && data.savedAt is string && data.savedAt.size() <= 64;
+    }
+
+    function isValidItem(data) {
+      return data.keys().hasAll([
+          'uid', 'title', 'summary', 'excerpt', 'url', 'published_at',
+          'source_id', 'source_name', 'kind', 'scope', 'language',
+          'industry', 'industry_label', 'pattern', 'pattern_label',
+          'profile', 'profile_label', 'tools', 'thumbnail_url', 'youtube_id'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'title', 'summary', 'excerpt', 'url', 'published_at',
+          'source_id', 'source_name', 'kind', 'scope', 'language',
+          'industry', 'industry_label', 'pattern', 'pattern_label',
+          'profile', 'profile_label', 'tools', 'thumbnail_url', 'youtube_id'
+        ])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 64
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 300
+        && data.summary is string && data.summary.size() <= 400
+        && data.excerpt is string && data.excerpt.size() <= 900
+        && isValidUrl(data.url)
+        && data.published_at is string && data.published_at.size() <= 64
+        && data.source_id is string && data.source_id.size() <= 64
+        && data.source_name is string && data.source_name.size() <= 120
+        && data.kind is string && data.kind in ['youtube', 'blog', 'news']
+        && data.scope is string && data.scope in ['global', 'peru_latam']
+        && data.language is string && data.language in ['es', 'en']
+        && data.industry is string && data.industry.size() <= 64
+        && data.industry_label is string && data.industry_label.size() <= 100
+        && data.pattern is string && data.pattern.size() <= 64
+        && data.pattern_label is string && data.pattern_label.size() <= 100
+        && data.profile is string && data.profile in ['negocio', 'tecnico', 'mixto']
+        && data.profile_label is string && data.profile_label.size() <= 100
+        && data.tools is list && data.tools.size() <= 8
+        && data.thumbnail_url is string && data.thumbnail_url.size() <= 1024
+        && data.youtube_id is string && data.youtube_id.size() <= 32;
+    }
+
+    function isValidSyncRun(data) {
+      return data.keys().hasAll(['ran_at', 'items_fetched', 'items_saved', 'errors'])
+        && data.keys().hasOnly(['ran_at', 'items_fetched', 'items_saved', 'errors'])
+        && data.ran_at is string && data.ran_at.size() <= 64
+        && data.items_fetched is int && data.items_fetched >= 0 && data.items_fetched <= 10000
+        && data.items_saved is int && data.items_saved >= 0 && data.items_saved <= 10000
+        && data.errors is list && data.errors.size() <= 50;
+    }
+
+    match /users/{userId}/bookmarks/{bookmarkId} {
+      allow get, list, delete: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.itemId == bookmarkId
+        && isValidBookmark(request.resource.data);
+      allow update: if isOwner(userId)
+        && areImmutableFieldsUnchanged(['uid', 'itemId'])
+        && request.resource.data.uid == userId
+        && request.resource.data.itemId == bookmarkId
+        && isValidBookmark(request.resource.data);
+    }
+
+    match /items/{itemId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && isValidItem(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /sync_runs/{runId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && isValidSyncRun(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

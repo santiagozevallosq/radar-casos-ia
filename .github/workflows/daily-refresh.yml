@@ -1,0 +1,18 @@
+name: Actualización diaria Radar de Casos de Uso de IA
+
+on:
+  schedule:
+    # 07:00 AM hora de Perú (America/Lima = UTC-5) -> 12:00 UTC todos los días
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+
+jobs:
+  refresh-radar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sincronizar YouTube, blogs globales y portales Perú/Latam
+        run: |
+          response=$(curl -sS --fail --retry 3 --retry-delay 10 --max-time 90 \
+            -X POST "https://radar-casos-ia-454064806196.us-east1.run.app/api/refresh?days_back=21&force=true")
+          echo "Respuesta del radar:"
+          echo "$response"

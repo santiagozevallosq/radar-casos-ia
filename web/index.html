@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radar de Casos de Uso de IA — YouTube, Global y Perú/Latam</title>
+  <meta name="description" content="Radar curado de casos de uso reales de IA e IA Generativa desde canales de YouTube, blogs técnicos globales y portales de Perú y Latam." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230D5C63'/%3E%3Cpath d='M9 22L16 8l7 14h-4l-3-6.5L13 22H9z' fill='%23F8F9FA'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="container masthead-inner">
+      <div class="masthead-brand">
+        <p class="eyebrow">INTELIGENCIA ARTIFICIAL APLICADA · GLOBAL Y PERÚ</p>
+        <h1>Radar de Casos de Uso de IA</h1>
+        <p class="subtitle">
+          Casos reales de negocio y flujos técnicos de IA Generativa recolectados desde YouTube, blogs de ingeniería globales y medios de Perú y Latam.
+        </p>
+      </div>
+
+      <div class="masthead-actions">
+        <div class="sync-meta">
+          <span class="sync-label">Última actualización</span>
+          <strong class="sync-time" id="last-sync-time">Cargando...</strong>
+        </div>
+
+        <button id="btn-auth" class="btn-secondary" type="button">
+          <span id="btn-auth-text">Iniciar sesión con Google</span>
+        </button>
+
+        <button id="btn-refresh" class="btn-primary" type="button">
+          <span aria-hidden="true">↻</span>
+          <span id="btn-refresh-text">Actualizar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="auth-alert" class="auth-alert hidden" role="alert">
+    <div class="container auth-alert-inner">
+      <span id="auth-alert-text"></span>
+      <a id="auth-open-browser" class="btn-link" href="#" target="_blank" rel="noopener noreferrer">Abrir en el navegador para iniciar sesión ↗</a>
+    </div>
+  </div>
+
+  <section class="metrics-strip" aria-label="Resumen del radar">
+    <div class="container metrics-grid">
+      <div class="metric-cell">
+        <span class="metric-label">Casos indexados</span>
+        <strong class="metric-value" id="stat-total">—</strong>
+        <span class="metric-foot">Fuentes curadas activas</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-label">Videos en YouTube</span>
+        <strong class="metric-value metric-yt" id="stat-youtube">—</strong>
+        <span class="metric-foot">Demos y tutoriales prácticos</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-label">Perú y Latam</span>
+        <strong class="metric-value metric-teal" id="stat-peru">—</strong>
+        <span class="metric-foot" id="stat-global">0 globales</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-label">Mis favoritos</span>
+        <strong class="metric-value metric-gold" id="stat-bookmarks">0</strong>
+        <span class="metric-foot" id="stat-bookmarks-note">Inicia sesión para guardar</span>
+      </div>
+    </div>
+  </section>
+
+  <main class="container workspace">
+    <section class="filters-panel" aria-label="Filtros del radar">
+      <div class="filters-top">
+        <div class="search-field">
+          <label for="filter-search" class="sr-only">Buscar caso de uso, herramienta o industria</label>
+          <input id="filter-search" type="search" placeholder="Buscar caso de uso, agente, RAG, Gemini, banca..." />
+        </div>
+
+        <div class="select-group">
+          <label for="filter-scope" class="field-label">Alcance</label>
+          <select id="filter-scope">
+            <option value="todos">Global + Perú/Latam</option>
+            <option value="peru_latam">Solo Perú y Latam</option>
+            <option value="global">Solo Global</option>
+          </select>
+        </div>
+
+        <div class="select-group">
+          <label for="filter-profile" class="field-label">Enfoque</label>
+          <select id="filter-profile">
+            <option value="todos">Ambos (Negocio + Técnico)</option>
+            <option value="negocio">Negocios y Empresas</option>
+            <option value="tecnico">Técnico y Builders</option>
+            <option value="mixto">Mixto</option>
+          </select>
+        </div>
+
+        <div class="select-group">
+          <label for="filter-pattern" class="field-label">Patrón de IA</label>
+          <select id="filter-pattern">
+            <option value="todos">Todos los patrones</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filters-bottom">
+        <div class="industry-chips" id="industry-chips" role="group" aria-label="Filtrar por industria"></div>
+        <button id="btn-only-bookmarks" class="btn-bookmark-filter" type="button">★ Mis favoritos</button>
+      </div>
+    </section>
+
+    <div class="main-columns">
+      <aside class="sidebar-col" aria-label="Herramientas y fuentes">
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Stack y modelos</h2>
+              <p class="panel-desc">Filtra por herramienta o modelo mencionado.</p>
+            </div>
+            <button id="btn-clear-tool" class="btn-link hidden" type="button">Quitar filtro</button>
+          </div>
+          <div id="tools-cloud" class="tools-cloud"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Fuentes monitoreadas</h2>
+              <p class="panel-desc">YouTube RSS, blogs globales y prensa Perú/Latam.</p>
+            </div>
+          </div>
+          <ul id="sources-list" class="sources-list"></ul>
+        </section>
+      </aside>
+
+      <section class="feed-col" aria-label="Casos de uso de IA">
+        <div class="feed-header">
+          <div>
+            <h2 id="feed-title">Casos de uso recientes</h2>
+            <p class="feed-meta" id="feed-meta">Cargando contenido curado...</p>
+          </div>
+          <div class="kind-toggle" role="group" aria-label="Formato de contenido">
+            <button type="button" class="toggle-btn active" data-kind="todos">Todos</button>
+            <button type="button" class="toggle-btn" data-kind="youtube">YouTube</button>
+            <button type="button" class="toggle-btn" data-kind="blog">Blogs</button>
+            <button type="button" class="toggle-btn" data-kind="news">Noticias</button>
+          </div>
+        </div>
+
+        <div id="items-grid" class="items-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal de detalle + reproductor YouTube embebido -->
+  <div id="item-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <p class="modal-kicker" id="modal-kicker"></p>
+          <h3 id="modal-title"></h3>
+        </div>
+        <button id="modal-close" class="modal-close" type="button" aria-label="Cerrar detalle">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="modal-video-wrap" class="modal-video-wrap hidden"></div>
+        <div class="modal-badges" id="modal-badges"></div>
+
+        <div class="modal-context-box">
+          <span class="modal-section-kicker">Resumen y detalles del caso de uso</span>
+          <p id="modal-excerpt" class="modal-excerpt"></p>
+        </div>
+
+        <div id="modal-tools-wrap" class="modal-tools-wrap hidden">
+          <span class="modal-section-kicker">Herramientas y modelos mencionados</span>
+          <div id="modal-tools" class="tools-row"></div>
+        </div>
+
+        <div class="modal-actions-row">
+          <button id="modal-bookmark-btn" class="btn-secondary" type="button">☆ Guardar en favoritos</button>
+          <a id="modal-source-link" class="btn-primary" href="#" target="_blank" rel="noopener noreferrer">Abrir fuente original ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>Radar de Casos de Uso de IA</strong> — Actualizado diariamente desde YouTube RSS, blogs globales y portales de Perú y Latam.</p>
+      <p class="footer-note">Tus favoritos se sincronizan en tu cuenta de Google con Firestore.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
